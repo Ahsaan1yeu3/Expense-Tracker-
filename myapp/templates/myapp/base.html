@@ -1,0 +1,30 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{% static 'myapp/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'myapp/style.css' %}">
+    <title>Document</title>
+</head>
+<body>
+    <nav class="shadow-lg m-10">
+
+        <div class="container flex flex-wrap justify-content items-center mx-auto">
+            <a href="#" class="flex items-center">
+                <img class="h-10 mr-3" src="{%static 'myapp/images/wallet.png'%}" alt="">
+                <span class="self-center text-2xl font-bold whitespace-nowrap ml-3 text-green-500">Expense Tracker
+
+                </span>
+            </a>
+
+
+        </div>
+    </nav>
+    {% block body %}
+
+    {% endblock %}
+    
+</body>
+</html>

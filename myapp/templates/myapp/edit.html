@@ -1,0 +1,35 @@
+{%extends 'myapp/base.html'%}
+
+{%block body%}
+<form action="" method="POST"class= "shadow-lg m-10 rounded-lg">
+    <h1 class="text-2xl font-bold m-10">Edit Expense</h1>
+    {% csrf_token %}
+
+    <div class="form-container px-10 py-10 flex font-bold">
+        <div class="mx-10">
+        <div class="mb-5">
+        <label>Expense Name</label>
+        </div>
+    <div class="border">{{ expense_form.name }}</div>
+    </div>
+    <div class="mx-10">
+    <div class="mb-5">
+        <label>Amount</label>
+        </div>
+    <div class="border">{{ expense_form.amount }} </div>
+    </div>
+    <div class="mx-10">
+    <div class="mb-5">
+        <label>Category</label>
+        </div>
+    <div class="border">{{ expense_form.category }}</div>
+    </div>
+
+    <div class="mx-10 my-8">
+    <button class="bg-green-500 text-white px-5 py-2 rounded-lg font-bold">Edit</button>
+    </div>
+    
+    </div>
+</form>
+
+{%endblock%}

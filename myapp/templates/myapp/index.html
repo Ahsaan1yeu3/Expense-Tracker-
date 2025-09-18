@@ -1,0 +1,266 @@
+{% extends 'myapp/base.html'%}
+{% load static %}
+{%load humanize%}
+
+{% block body %}
+<div class="m-10 font-bold text-2xl items-center justify-content text-green-500">Add Expense✚</div>
+<form method="POST" class="shadow-lg m-10 rounded-lg font-bold">
+    {% csrf_token %}
+    <div class="form-container px-10 py-10 flex">
+        <div class="mx-10">
+        <div class="mb-5">
+        <label>Expense Name</label>
+        </div>
+    <div class="border">{{ expense_form.name }}</div>
+    </div>
+    <div class="mx-10">
+    <div class="mb-5">
+        <label>Amount</label>
+        </div>
+    <div class="border">{{ expense_form.amount }} </div>
+    </div>
+    <div class="mx-10">
+    <div class="mb-5">
+        <label>Category</label>
+        </div>
+    <div class="border">{{ expense_form.category }}</div>
+    </div>
+
+    <div class="mx-10 my-8">
+    <button class="bg-green-500 text-white px-5 py-2 rounded-lg font-bold">Add</button>
+    </div>
+    
+    </div>
+</form>
+
+<div class="m-10 font-bold text-green-500 text-2xl ">Expenses💰</div>
+<div class="shadow-lg rounded-lg m-10">
+
+    <div class="expense-header flex flex-wrap space-x-40 text-2xl font-bold px-20 py-5">
+        <span>Name</span>
+        <span>Amount</span>
+        <span>Category</span>
+        <span>Date</span>
+        <span>Edit</span>
+        <span>Delete</span>
+    </div>
+    <hr class="m-10">
+    {%for expense in expenses%}
+    <div class="expense-row px-20 flex-wrap py-5">
+<span class="font-bold">{{expense.name}}</span>
+<span class="font-bold">${{expense.amount|intcomma}}</span>
+<span class="font-bold">{{expense.category}}</span>
+<span class="font-bold">{{expense.date}}</span>
+<span class="font-bold bg-green-500 pl-24 px-7 py-2  text-white px-5 py-2 rounded-lg font-bold"><a href="{% url 'edit' expense.id%}">
+    <img class="h-5 " src="{%static 'myapp/images/edit.png'%}">
+</a></span>
+<span class="font-bold">
+<form method="POST" action="{%url 'delete' expense.id%}">
+    {% csrf_token %}
+    <button type="submit" name="delete" class="bg-green-500 text-white px-7 py-2 rounded-lg font-bold">
+        <img class="h-5 " src="{%static 'myapp/images/delete.png'%}"> 
+    </button>
+
+</form>
+</span>
+
+    </div>
+    {%endfor%}
+    <div class="px-80 py-5">
+    <span class="font-bold  m-10 text-green-500 text-2xl">Total:
+        ${{total_expenses.amount__sum}}
+    </span>
+    </div>
+</div>
+<div class="flex">
+    <div class="shadow-lg rounded-lg w-1/3 ml-10">
+        <h1 class="text-2xl font-bold ml-10">Last 365 Days</h1>
+        <h1 class="ml-10 my-5 font-bold text-2xl text-green-500">${{yearly_sum.amount__sum}}</h1>
+    </div>
+    <div class="shadow-lg rounded-lg w-1/3 ml-10">
+        <h1 class="text-2xl font-bold ml-10">Last 30 Days</h1>
+        <h1 class="ml-10 my-5 font-bold text-2xl text-green-500">${{monthly_sum.amount__sum}}</h1>
+    </div>
+    <div class="shadow-lg rounded-lg w-1/3 ml-10">
+        <h1 class="text-2xl font-bold ml-10">Last 7 Days</h1>
+        <h1 class="ml-10 my-5 font-bold text-2xl text-green-500">${{weekly_sum.amount__sum}}</h1>
+    </div>
+
+
+</div>
+<div class="flex">
+    <div class="w-1/2 shadow-lg m-10">
+        <div class="flex flex-wrap space-x-40 font-bold px-20 py-5 font-bold">
+            <span>Past 30 days Sum Expenses</span>
+        </div>
+        <hr>
+        <div id="30days">
+            {%for daily_sum in daily_sums%}
+            <div class="flex flex-wrap px-20 py-5">
+            <span class="font-bold">{{daily_sum.date}}</span>
+            </div>
+            <div class="flex flex-wrap px-20 py-5">
+                <span class="text-green-500 font-bold">
+                    ${{daily_sum.sum}}
+                </span>
+            </div>
+
+            {%endfor%}
+        </div>
+    </div>
+    <div class="w-1/2 shadow-lg m-10">
+        <div class="flex flex-wrap space-x-40 font-bold px-20 py-5">
+            <span>Categorical Expenses</span>
+        </div>
+        <hr>
+        <div id="cat-sum-table">
+            {%for categorical_sum in categorical_sums%}
+            <div class="flex flex-wrap px-20 py-5">
+            <span class="font-bold">{{categorical_sum.category}}</span>
+            </div>
+            <div class="flex flex-wrap px-20 py-5">
+                <span class="text-green-500 font-bold">
+                    ${{categorical_sum.sum}}
+                </span>
+            </div>
+
+            {%endfor%}
+        </div>
+    </div>
+</div>
+<div class="flex">
+    <div class="w-1/2 shadow-lg ml-10">
+        <h1 class="m-10 font-bold">Expense across different categories</h1>
+        <canvas id="myChart" class="m-10"></canvas>
+
+
+    </div>
+    <div class="w-1/2 shadow-lg ml-10">
+        <h1 class="m-10 font-bold">Daily Expenses Sum</h1>
+        <canvas id="myChart1" class="m-10"></canvas>
+
+    </div>
+
+</div>
+<script src="//cdnjs.cloudflare.com/ajax/libs/Chart.js/3.0.2/chart.min.js"></script>
+
+<script>
+    const cats=[];
+    const amounts=[];
+
+
+    const dates=[];
+    const sums=[];
+
+const catsumtable= document.getElementById('cat-sum-table').getElementsByTagName('div')
+console.log(catsumtable)
+
+for (let i=0;i<catsumtable.length;i++){
+    if(i%2==1){
+        amounts.push(catsumtable[i].innerText.replace('$',''))
+
+    }
+    else{
+        cats.push(catsumtable[i].innerText)
+
+    }
+}
+console.log(dates)
+console.log(sums)
+const dailysumdiv= document.getElementById('30days').getElementsByTagName('div')
+
+for (let i=0;i<dailysumdiv.length;i++){
+    if(i%2==1){
+        sums.push(dailysumdiv[i].innerText.replace('$',''))
+
+    }
+    else{
+        dates.push(dailysumdiv[i].innerText)
+
+    }
+}
+console.log(amounts)
+    var ctx = document.getElementById('myChart').getContext('2d');
+var myChart = new Chart(ctx, {
+    type: 'pie',
+    data: {
+        labels: cats,
+        datasets: [{
+            label: 'Expense across different categories',
+            data: amounts,
+            backgroundColor: [
+    'rgba(255, 99, 132, 0.6)',   // red
+    'rgba(54, 162, 235, 0.6)',   // blue
+    'rgba(255, 206, 86, 0.6)',   // yellow
+    'rgba(75, 192, 192, 0.6)',   // green
+    'rgba(153, 102, 255, 0.6)',  // purple
+    'rgba(255, 159, 64, 0.6)',   // orange
+    'rgba(199, 199, 199, 0.6)',  // grey
+    'rgba(255, 99, 71, 0.6)',    // tomato
+],
+
+borderColor: [
+    'rgba(255, 99, 132, 1)',   
+    'rgba(54, 162, 235, 1)',   
+    'rgba(255, 206, 86, 1)',   
+    'rgba(75, 192, 192, 1)',   
+    'rgba(153, 102, 255, 1)',  
+    'rgba(255, 159, 64, 1)',   
+    'rgba(199, 199, 199, 1)',  
+    'rgba(255, 99, 71, 1)',    
+],
+
+            borderWidth: 1
+        }]
+    },
+    options: {
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+var ctx1 = document.getElementById('myChart1').getContext('2d');
+var myChart1 = new Chart(ctx1, {
+    type: 'line',
+    data: {
+        labels: dates,
+        datasets: [{
+            label: 'Sum of daily expenses',
+            data: sums,
+            backgroundColor: [
+    'rgba(255, 99, 132, 0.6)',   // red
+    'rgba(54, 162, 235, 0.6)',   // blue
+    'rgba(255, 206, 86, 0.6)',   // yellow
+    'rgba(75, 192, 192, 0.6)',   // green
+    'rgba(153, 102, 255, 0.6)',  // purple
+    'rgba(255, 159, 64, 0.6)',   // orange
+    'rgba(199, 199, 199, 0.6)',  // grey
+    'rgba(255, 99, 71, 0.6)',    // tomato
+],
+
+borderColor: [
+    'rgba(255, 99, 132, 1)',   
+    'rgba(54, 162, 235, 1)',   
+    'rgba(255, 206, 86, 1)',   
+    'rgba(75, 192, 192, 1)',   
+    'rgba(153, 102, 255, 1)',  
+    'rgba(255, 159, 64, 1)',   
+    'rgba(199, 199, 199, 1)',  
+    'rgba(255, 99, 71, 1)',    
+],
+
+            borderWidth: 1
+        }]
+    },
+    options: {
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+</script>
+{%endblock%}
